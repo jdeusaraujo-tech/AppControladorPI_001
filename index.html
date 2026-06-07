@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>JDVIRTUAL - CONTROLADOR PI DIGITAL</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    body {
+      background: linear-gradient(145deg, #f0f4f8 0%, #e2e8f0 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1450px;
+      width: 100%;
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(20px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      padding: 2rem;
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .app-logo {
+      background: linear-gradient(135deg, #0b2b4f, #1e4b6e);
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 12px rgba(0,35,70,0.3);
+    }
+    h1 {
+      font-weight: 700;
+      font-size: 2rem;
+      color: #0b2b4f;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      letter-spacing: -0.5px;
+    }
+    .brand-highlight {
+      color: #3b82b6;
+      font-weight: 800;
+    }
+    .subtitle {
+      color: #2c3e50;
+      margin-bottom: 1.8rem;
+      font-size: 1rem;
+      border-left: 5px solid #3b82b6;
+      padding-left: 1rem;
+      font-weight: 500;
+    }
+    .cycle-indicator {
+      background: #1e293b;
+      color: white;
+      padding: 0.8rem 1.5rem;
+      border-radius: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      font-weight: 600;
+    }
+    .cycle-timer {
+      background: #3b82b6;
+      padding: 0.4rem 1.2rem;
+      border-radius: 2rem;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .cycle-count {
+      background: #f59e0b;
+      color: #0f172a;
+      padding: 0.4rem 1.2rem;
+      border-radius: 2rem;
+      font-size: 0.95rem;
+    }
+    .progress-bar {
+      flex: 1;
+      min-width: 150px;
+      height: 8px;
+      background: #334155;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #22c55e;
+      border-radius: 10px;
+      transition: width 0.3s;
+    }
+    .control-panel {
+      background: #ffffff;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+    }
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: flex-end;
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 130px;
+    }
+    label {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: #2563eb;
+    }
+    button {
+      background: #0b2b4f;
+      border: none;
+      color: white;
+      font-weight: 700;
+      padding: 0.75rem 2rem;
+      border-radius: 2.5rem;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 5px 14px rgba(0,35,70,0.35);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid #1e4b6e;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #123e60;
+      box-shadow: 0 8px 20px rgba(0,35,70,0.4);
+    }
+    .controllers-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      margin-top: 1rem;
+    }
+    .controller-card {
+      background: white;
+      border-radius: 1.8rem;
+      padding: 1.5rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+      border: 1px solid #eef2f6;
+      transition: border-color 0.3s;
+    }
+    .controller-card.active-cycle {
+      border-color: #f59e0b;
+      box-shadow: 0 12px 35px rgba(245,158,11,0.2);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    .card-header h3 {
+      font-weight: 700;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.8rem;
+      border-radius: 1rem;
+      font-weight: 600;
+    }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .cycle-badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 1rem;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+    .chart-box {
+      background: #f8fafc;
+      border-radius: 1rem;
+      padding: 0.5rem;
+      border: 1px solid #e2e8f0;
+    }
+    .chart-box h4 {
+      font-size: 0.85rem;
+      color: #475569;
+      margin-bottom: 0.3rem;
+      text-align: center;
+      font-weight: 600;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .legend-custom {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 0.3rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .live-stats {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.8rem;
+      font-size: 0.8rem;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 0.6rem 1rem;
+      border-radius: 1rem;
+    }
+    .footer-note {
+      text-align: center;
+      margin-top: 2rem;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    @media (max-width: 768px) {
+      .charts-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Cabeçalho do aplicativo -->
+  <div class="app-header">
+    <div class="app-logo">JD</div>
+    <h1><span class="brand-highlight">JDVIRTUAL</span> - CONTROLADOR PI DIGITAL</h1>
+  </div>
+  <div class="subtitle">Análise comparativa: Saída • Controle • Ação Integral (Não Limitado vs Limitado) | Ciclos de 15s</div>
+
+  <!-- Indicador de ciclo -->
+  <div class="cycle-indicator">
+    <span>⏱️ Ciclo Atual:</span>
+    <span class="cycle-timer" id="cycleTimer">15.0s</span>
+    <span class="cycle-count" id="cycleCount">Ciclo #1</span>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 100%;"></div>
+    </div>
+    <span id="cycleStatus">🟢 Executando</span>
+  </div>
+
+  <!-- Painel de controle -->
+  <div class="control-panel">
+    <div class="control-row">
+      <div class="slider-group">
+        <label>Kp <span id="kpVal">1.20</span></label>
+        <input type="range" id="kpSlider" min="0.2" max="2.8" value="1.2" step="0.1">
+      </div>
+      <div class="slider-group">
+        <label>Ki <span id="kiVal">0.80</span></label>
+        <input type="range" id="kiSlider" min="0.1" max="2.0" value="0.8" step="0.1">
+      </div>
+      <div class="slider-group">
+        <label>Referência <span id="refVal">1.00</span></label>
+        <input type="range" id="refSlider" min="0.3" max="1.8" value="1.0" step="0.1">
+      </div>
+      <div class="slider-group">
+        <label>Velocidade <span id="speedVal">2x</span></label>
+        <input type="range" id="speedSlider" min="1" max="10" value="2" step="1">
+      </div>
+      <button id="pauseResumeBtn">⏸️ Pausar</button>
+      <button id="resetCycleBtn">↺ Reiniciar Ciclo</button>
+    </div>
+  </div>
+
+  <!-- Cards dos controladores -->
+  <div class="controllers-grid">
+    <!-- PI Clássico: Saída não limitada vs limitada -->
+    <div class="controller-card" id="cardClassic">
+      <div class="card-header">
+        <h3><span style="color:#dc2626;">🔴</span> Controlador PI Clássico</h3>
+        <span class="badge badge-red">Saída do Sistema</span>
+        <span class="cycle-badge" id="cycleClassic">Ciclo #1</span>
+      </div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <h4>📈 Referência & Saída Não Limitada x Tempo</h4>
+          <canvas id="canvasClassicUnlim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#4b5563;">--- Referência</span>
+            <span style="color:#22c55e;">── Saída Não Limitada</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4>📉 Saída Limitada x Tempo (com saturação)</h4>
+          <canvas id="canvasClassicLim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#4b5563;">--- Referência</span>
+            <span style="color:#dc2626;">── Saída Limitada</span>
+          </div>
+        </div>
+      </div>
+      <div class="live-stats" id="statsClassic">
+        <span>⏱️ t=0.00s</span> | <span>📐 Erro: 0.00</span> | <span>📦 Integral: 0.00</span> | <span>⚡ u: 0.00</span>
+      </div>
+    </div>
+
+    <!-- PI Integração Limitada: Ação de controle não limitada vs limitada -->
+    <div class="controller-card" id="cardLimited">
+      <div class="card-header">
+        <h3><span style="color:#16a34a;">🟢</span> Controlador PI - Integração Limitada</h3>
+        <span class="badge badge-green">Ação de Controle</span>
+        <span class="cycle-badge" id="cycleLimited">Ciclo #1</span>
+      </div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <h4>🎛️ Ação de Controle Não Limitada x Tempo</h4>
+          <canvas id="canvasLimitedUnlim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#16a34a;">── u Não Limitado</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4>⚠️ Ação de Controle Limitada x Tempo (saturada)</h4>
+          <canvas id="canvasLimitedLim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#f59e0b;">── u Limitado</span>
+            <span style="color:#ef4444;">--- Limites</span>
+          </div>
+        </div>
+      </div>
+      <div class="live-stats" id="statsLimited">
+        <span>⏱️ t=0.00s</span> | <span>📐 Erro: 0.00</span> | <span>📦 Integral lim: 0.00</span> | <span>⚡ u: 0.00</span>
+      </div>
+    </div>
+
+    <!-- PI Rastreamento: Ação integral não limitada vs limitada -->
+    <div class="controller-card" id="cardTracking">
+      <div class="card-header">
+        <h3><span style="color:#2563eb;">🔵</span> Controlador PI - Rastreamento Anti-Windup</h3>
+        <span class="badge badge-blue">Ação Integral</span>
+        <span class="cycle-badge" id="cycleTracking">Ciclo #1</span>
+      </div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <h4>📊 Ação Integral Não Limitada x Tempo</h4>
+          <canvas id="canvasTrackingUnlim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#2563eb;">── Integral Não Limitada</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4>🔒 Ação Integral Limitada x Tempo (com Anti-Windup)</h4>
+          <canvas id="canvasTrackingLim" width="400" height="200"></canvas>
+          <div class="legend-custom">
+            <span style="color:#8b5cf6;">── Integral Limitada</span>
+            <span style="color:#ef4444;">--- Limites</span>
+          </div>
+        </div>
+      </div>
+      <div class="live-stats" id="statsTracking">
+        <span>⏱️ t=0.00s</span> | <span>📐 Erro: 0.00</span> | <span>📦 Integral: 0.00</span> | <span>⚡ u: 0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rodapé -->
+  <div class="footer-note">
+    © 2024 JDVIRTUAL - Controlador PI Digital com Técnicas Anti-Windup | Ciclos automáticos de 15 segundos
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- CONFIGURAÇÃO ----------
+    const CYCLE_DURATION = 15;
+    const dt = 0.02;
+    const plantTau = 0.75;
+    const u_max = 1.5;
+    const u_min = -0.5;
+
+    // Elementos UI
+    const kpSlider = document.getElementById('kpSlider');
+    const kiSlider = document.getElementById('kiSlider');
+    const refSlider = document.getElementById('refSlider');
+    const speedSlider = document.getElementById('speedSlider');
+    const kpVal = document.getElementById('kpVal');
+    const kiVal = document.getElementById('kiVal');
+    const refVal = document.getElementById('refVal');
+    const speedVal = document.getElementById('speedVal');
+    const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+    const resetCycleBtn = document.getElementById('resetCycleBtn');
+    const cycleTimerEl = document.getElementById('cycleTimer');
+    const cycleCountEl = document.getElementById('cycleCount');
+    const progressFill = document.getElementById('progressFill');
+    const cycleStatusEl = document.getElementById('cycleStatus');
+
+    kpSlider.addEventListener('input', (e) => kpVal.textContent = parseFloat(e.target.value).toFixed(2));
+    kiSlider.addEventListener('input', (e) => kiVal.textContent = parseFloat(e.target.value).toFixed(2));
+    refSlider.addEventListener('input', (e) => refVal.textContent = parseFloat(e.target.value).toFixed(2));
+    speedSlider.addEventListener('input', (e) => speedVal.textContent = parseInt(e.target.value) + 'x');
+
+    function saturate(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    // ---------- ESTADOS GLOBAIS ----------
+    let animationId = null;
+    let globalRunning = true;
+    let cycleTime = 0;
+    let cycleCount = 1;
+    let lastTimestamp = 0;
+    
+    // Estados dos controladores (com versões não limitadas)
+    let stateClassic = {
+      y_unlim: 0, y_lim: 0,
+      integral: 0,
+      u_unlim: 0, u_lim: 0,
+      historyT: [], historyYunlim: [], historyYlim: []
+    };
+    let stateLimited = {
+      y: 0,
+      integral: 0,
+      u_unlim: 0, u_lim: 0,
+      historyT: [], historyUunlim: [], historyUlim: []
+    };
+    let stateTracking = {
+      y: 0,
+      integral_unlim: 0, integral_lim: 0,
+      u: 0,
+      historyT: [], historyIntUnlim: [], historyIntLim: []
+    };
+
+    // Canvas contexts
+    const canvases = {
+      classicUnlim: document.getElementById('canvasClassicUnlim').getContext('2d'),
+      classicLim: document.getElementById('canvasClassicLim').getContext('2d'),
+      limitedUnlim: document.getElementById('canvasLimitedUnlim').getContext('2d'),
+      limitedLim: document.getElementById('canvasLimitedLim').getContext('2d'),
+      trackingUnlim: document.getElementById('canvasTrackingUnlim').getContext('2d'),
+      trackingLim: document.getElementById('canvasTrackingLim').getContext('2d'),
+    };
+
+    function resetAllStates() {
+      stateClassic = {
+        y_unlim: 0, y_lim: 0, integral: 0, u_unlim: 0, u_lim: 0,
+        historyT: [], historyYunlim: [], historyYlim: []
+      };
+      stateLimited = {
+        y: 0, integral: 0, u_unlim: 0, u_lim: 0,
+        historyT: [], historyUunlim: [], historyUlim: []
+      };
+      stateTracking = {
+        y: 0, integral_unlim: 0, integral_lim: 0, u: 0,
+        historyT: [], historyIntUnlim: [], historyIntLim: []
+      };
+    }
+
+    function resetCycle() {
+      cycleTime = 0;
+      resetAllStates();
+      updateAllStats(0);
+      updateCycleDisplay();
+      renderAllCharts();
+    }
+
+    // ---------- DESENHO DOS GRÁFICOS ----------
+    function drawChart(ctx, timeHistory, dataHistory1, dataHistory2, color1, color2, yMin, yMax, showRef, refValue, showLimits) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      
+      const margin = { top: 20, right: 25, bottom: 30, left: 45 };
+      const pw = w - margin.left - margin.right;
+      const ph = h - margin.top - margin.bottom;
+      
+      // Grade
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i <= 4; i++) {
+        let val = yMin + i * (yMax - yMin) / 4;
+        let yPos = margin.top + ph - (val - yMin) / (yMax - yMin) * ph;
+        ctx.beginPath(); ctx.moveTo(margin.left, yPos); ctx.lineTo(w - margin.right, yPos); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '9px "Segoe UI"'; 
+        ctx.fillText(val.toFixed(1), margin.left - 35, yPos + 3);
+      }
+      
+      // Eixos
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(margin.left, margin.top); ctx.lineTo(margin.left, h - margin.bottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(margin.left, h - margin.bottom); ctx.lineTo(w - margin.right, h - margin.bottom); ctx.stroke();
+      
+      function tx(t) { return margin.left + (t / CYCLE_DURATION) * pw; }
+      function ty(y) { return margin.top + ph - (y - yMin) / (yMax - yMin) * ph; }
+      
+      // Referência
+      if (showRef && refValue !== null) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#4b5563';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        let refY = ty(refValue);
+        ctx.moveTo(margin.left, refY);
+        ctx.lineTo(w - margin.right, refY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      
+      // Limites de saturação
+      if (showLimits) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        let yMaxPos = ty(u_max);
+        let yMinPos = ty(u_min);
+        ctx.beginPath(); ctx.moveTo(margin.left, yMaxPos); ctx.lineTo(w - margin.right, yMaxPos); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin.left, yMinPos); ctx.lineTo(w - margin.right, yMinPos); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '8px "Segoe UI"';
+        ctx.fillText('u_max='+u_max.toFixed(1), margin.left+5, yMaxPos-3);
+        ctx.fillText('u_min='+u_min.toFixed(1), margin.left+5, yMinPos-3);
+      }
+      
+      // Curva 1
+      if (timeHistory.length > 1 && dataHistory1.length > 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = color1;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = color1;
+        ctx.shadowBlur = 4;
+        ctx.moveTo(tx(timeHistory[0]), ty(dataHistory1[0]));
+        for (let i = 1; i < timeHistory.length; i++) {
+          ctx.lineTo(tx(timeHistory[i]), ty(dataHistory1[i]));
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      
+      // Curva 2
+      if (timeHistory.length > 1 && dataHistory2 && dataHistory2.length > 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = color2;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = color2;
+        ctx.shadowBlur = 4;
+        ctx.moveTo(tx(timeHistory[0]), ty(dataHistory2[0]));
+        for (let i = 1; i < timeHistory.length; i++) {
+          ctx.lineTo(tx(timeHistory[i]), ty(dataHistory2[i]));
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      
+      // Marcadores de tempo no eixo X
+      ctx.fillStyle = '#64748b';
+      ctx.font = '8px "Segoe UI"';
+      for (let i = 0; i <= CYCLE_DURATION; i += 3) {
+        let x = tx(i);
+        ctx.fillText(i + 's', x - 8, h - margin.bottom + 15);
+      }
+    }
+
+    function updateAllStats(t) {
+      const ref = parseFloat(refSlider.value);
+      
+      document.getElementById('statsClassic').innerHTML = 
+        `<span>⏱️ t=${t.toFixed(2)}s</span> | <span>📐 Erro: ${(ref - stateClassic.y_lim).toFixed(3)}</span> | <span>📦 Integral: ${stateClassic.integral.toFixed(3)}</span> | <span>⚡ u_lim: ${stateClassic.u_lim.toFixed(3)}</span>`;
+      
+      document.getElementById('statsLimited').innerHTML = 
+        `<span>⏱️ t=${t.toFixed(2)}s</span> | <span>📐 Erro: ${(ref - stateLimited.y).toFixed(3)}</span> | <span>📦 Integral lim: ${stateLimited.integral.toFixed(3)}</span> | <span>⚡ u_lim: ${stateLimited.u_lim.toFixed(3)}</span>`;
+      
+      document.getElementById('statsTracking').innerHTML = 
+        `<span>⏱️ t=${t.toFixed(2)}s</span> | <span>📐 Erro: ${(ref - stateTracking.y).toFixed(3)}</span> | <span>📦 Int não lim: ${stateTracking.integral_unlim.toFixed(3)}</span> | <span>🔒 Int lim: ${stateTracking.integral_lim.toFixed(3)}</span>`;
+    }
+
+    function updateCycleDisplay() {
+      const remaining = Math.max(0, CYCLE_DURATION - cycleTime);
+      cycleTimerEl.textContent = remaining.toFixed(1) + 's';
+      cycleCountEl.textContent = 'Ciclo #' + cycleCount;
+      const progressPercent = (remaining / CYCLE_DURATION) * 100;
+      progressFill.style.width = progressPercent + '%';
+      
+      if (remaining < 2) {
+        progressFill.style.background = '#ef4444';
+        cycleStatusEl.textContent = '🔴 Finalizando ciclo...';
+      } else if (remaining < 5) {
+        progressFill.style.background = '#f59e0b';
+        cycleStatusEl.textContent = '🟡 Meio do ciclo';
+      } else {
+        progressFill.style.background = '#22c55e';
+        cycleStatusEl.textContent = '🟢 Executando';
+      }
+      
+      document.getElementById('cycleClassic').textContent = 'Ciclo #' + cycleCount;
+      document.getElementById('cycleLimited').textContent = 'Ciclo #' + cycleCount;
+      document.getElementById('cycleTracking').textContent = 'Ciclo #' + cycleCount;
+      
+      const cards = document.querySelectorAll('.controller-card');
+      cards.forEach(card => card.classList.remove('active-cycle'));
+      if (remaining < 3) {
+        cards.forEach(card => card.classList.add('active-cycle'));
+      }
+    }
+
+    function renderAllCharts() {
+      const ref = parseFloat(refSlider.value);
+      
+      // PI Clássico: Saída não limitada vs limitada
+      drawChart(canvases.classicUnlim, stateClassic.historyT, stateClassic.historyYunlim, null, '#22c55e', null, -0.2, 1.9, true, ref, false);
+      drawChart(canvases.classicLim, stateClassic.historyT, stateClassic.historyYlim, null, '#dc2626', null, -0.2, 1.9, true, ref, false);
+      
+      // PI Integração Limitada: Controle não limitado vs limitado
+      drawChart(canvases.limitedUnlim, stateLimited.historyT, stateLimited.historyUunlim, null, '#16a34a', null, u_min-0.5, u_max+0.5, false, null, false);
+      drawChart(canvases.limitedLim, stateLimited.historyT, stateLimited.historyUlim, null, '#f59e0b', null, u_min-0.5, u_max+0.5, false, null, true);
+      
+      // PI Rastreamento: Integral não limitada vs limitada
+      const maxInt = Math.max(
+        ...stateTracking.historyIntUnlim, ...stateTracking.historyIntLim, 1.0
+      ) * 1.2;
+      const minInt = Math.min(
+        ...stateTracking.historyIntUnlim, ...stateTracking.historyIntLim, -0.5
+      ) * 1.2;
+      drawChart(canvases.trackingUnlim, stateTracking.historyT, stateTracking.historyIntUnlim, null, '#2563eb', null, minInt, maxInt, false, null, false);
+      drawChart(canvases.trackingLim, stateTracking.historyT, stateTracking.historyIntLim, null, '#8b5cf6', null, minInt, maxInt, false, null, false);
+    }
+
+    // ---------- SIMULAÇÃO COM CICLOS ----------
+    function simulationLoop(timestamp) {
+      if (!globalRunning) {
+        animationId = requestAnimationFrame(simulationLoop);
+        return;
+      }
+      
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      let elapsed = (timestamp - lastTimestamp) / 1000;
+      if (elapsed > 0.1) elapsed = 0.1;
+      lastTimestamp = timestamp;
+      
+      const speed = parseInt(speedSlider.value);
+      const simDt = elapsed * speed;
+      
+      const Kp = parseFloat(kpSlider.value);
+      const Ki = parseFloat(kiSlider.value);
+      const ref = parseFloat(refSlider.value);
+      
+      let stepsToAdvance = Math.floor(simDt / dt);
+      if (stepsToAdvance < 1) stepsToAdvance = 1;
+      
+      for (let s = 0; s < stepsToAdvance; s++) {
+        if (cycleTime >= CYCLE_DURATION) {
+          cycleCount++;
+          cycleTime = 0;
+          resetAllStates();
+          updateCycleDisplay();
+        }
+        
+        // ===== PI CLÁSSICO: Saída não limitada vs limitada =====
+        const errC = ref - stateClassic.y_lim;
+        stateClassic.integral += errC * dt;
+        
+        // Versão não limitada (sem saturação no controle)
+        stateClassic.u_unlim = Kp * errC + Ki * stateClassic.integral;
+        stateClassic.y_unlim += (-stateClassic.y_unlim + stateClassic.u_unlim) * (dt / plantTau);
+        
+        // Versão limitada (com saturação)
+        stateClassic.u_lim = saturate(Kp * errC + Ki * stateClassic.integral, u_min, u_max);
+        stateClassic.y_lim += (-stateClassic.y_lim + stateClassic.u_lim) * (dt / plantTau);
+        
+        // ===== PI INTEGRAÇÃO LIMITADA: Controle não limitado vs limitado =====
+        const errL = ref - stateLimited.y;
+        stateLimited.integral += errL * dt;
+        stateLimited.integral = saturate(stateLimited.integral, u_min, u_max);
+        
+        // Versão não limitada do controle
+        stateLimited.u_unlim = Kp * errL + Ki * stateLimited.integral;
+        
+        // Versão limitada do controle
+        stateLimited.u_lim = saturate(stateLimited.u_unlim, u_min, u_max);
+        stateLimited.y += (-stateLimited.y + stateLimited.u_lim) * (dt / plantTau);
+        
+        // ===== PI RASTREAMENTO: Integral não limitada vs limitada =====
+        const errT = ref - stateTracking.y;
+        
+        // Versão não limitada da integral
+        stateTracking.integral_unlim += errT * dt;
+        let u_t_unlim = Kp * errT + Ki * stateTracking.integral_unlim;
+        
+        // Versão limitada com Anti-Windup
+        let u_t_unsat_aw = Kp * errT + Ki * stateTracking.integral_lim;
+        let u_t_sat_aw = saturate(u_t_unsat_aw, u_min, u_max);
+        stateTracking.integral_lim += (errT - (u_t_unsat_aw - u_t_sat_aw) * 1.0) * dt;
+        u_t_unsat_aw = Kp * errT + Ki * stateTracking.integral_lim;
+        stateTracking.u = saturate(u_t_unsat_aw, u_min, u_max);
+        stateTracking.y += (-stateTracking.y + stateTracking.u) * (dt / plantTau);
+        
+        cycleTime += dt;
+        
+        // Armazenar históricos
+        stateClassic.historyT.push(cycleTime);
+        stateClassic.historyYunlim.push(stateClassic.y_unlim);
+        stateClassic.historyYlim.push(stateClassic.y_lim);
+        
+        stateLimited.historyT.push(cycleTime);
+        stateLimited.historyUunlim.push(stateLimited.u_unlim);
+        stateLimited.historyUlim.push(stateLimited.u_lim);
+        
+        stateTracking.historyT.push(cycleTime);
+        stateTracking.historyIntUnlim.push(stateTracking.integral_unlim);
+        stateTracking.historyIntLim.push(stateTracking.integral_lim);
+        
+        if (cycleTime >= CYCLE_DURATION) {
+          cycleCount++;
+          cycleTime = 0;
+          resetAllStates();
+          updateCycleDisplay();
+        }
+      }
+      
+      updateAllStats(cycleTime);
+      updateCycleDisplay();
+      renderAllCharts();
+      
+      animationId = requestAnimationFrame(simulationLoop);
+    }
+
+    function startSimulation() {
+      if (animationId) cancelAnimationFrame(animationId);
+      globalRunning = true;
+      lastTimestamp = 0;
+      pauseResumeBtn.textContent = '⏸️ Pausar';
+      animationId = requestAnimationFrame(simulationLoop);
+    }
+
+    function pauseSimulation() {
+      globalRunning = false;
+      pauseResumeBtn.textContent = '▶ Retomar';
+    }
+
+    function resumeSimulation() {
+      globalRunning = true;
+      lastTimestamp = 0;
+      pauseResumeBtn.textContent = '⏸️ Pausar';
+    }
+
+    pauseResumeBtn.addEventListener('click', () => {
+      if (globalRunning) {
+        pauseSimulation();
+      } else {
+        resumeSimulation();
+      }
+    });
+    
+    resetCycleBtn.addEventListener('click', () => {
+      cycleTime = 0;
+      cycleCount = 1;
+      resetAllStates();
+      updateCycleDisplay();
+      updateAllStats(0);
+      renderAllCharts();
+    });
+
+    window.addEventListener('load', () => {
+      resetAllStates();
+      cycleTime = 0;
+      cycleCount = 1;
+      updateCycleDisplay();
+      renderAllCharts();
+      startSimulation();
+    });
+
+    window.addEventListener('resize', renderAllCharts);
+
+  })();
+</script>
+</body>
+</html>
